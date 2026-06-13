@@ -77,9 +77,68 @@ export const BoardView: React.FC<BoardViewProps> = ({
         {isBoardEmpty ? (
           <div className="board-empty">
             {isOpponentTurn ? (
-              <div className="board-empty-prompt">
-                <p className="primary-text text-rose" style={{ fontWeight: 'bold' }}>Waiting for Opponent's Opening Move</p>
-                <p className="secondary-text">Select "Record Opponent Played Tile" in the sidebar to start</p>
+              <div className="board-empty-prompt" style={{ width: '100%' }}>
+                <p className="primary-text text-rose" style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>
+                  Opponent's Opening Move
+                </p>
+                <p className="secondary-text" style={{ marginBottom: '1rem' }}>
+                  Select the tile played by the opponent to start the board:
+                </p>
+                
+                {/* Actions: Draw/Pass */}
+                <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginBottom: '1rem' }}>
+                  {gameMode === 'draw' && boneyardSize > 0 && (
+                    <button
+                      onClick={onOpponentDraw}
+                      className="quick-action-btn draw font-mono"
+                      style={{ padding: '6px 12px', fontSize: '0.75rem', width: 'auto' }}
+                    >
+                      +1 Opp Draw ({boneyardSize} left)
+                    </button>
+                  )}
+                  <button
+                    onClick={onOpponentPass}
+                    className="quick-action-btn pass font-mono"
+                    style={{ padding: '6px 12px', fontSize: '0.75rem', width: 'auto' }}
+                  >
+                    Opponent Pass
+                  </button>
+                </div>
+
+                {/* Grid layout for tiles */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', alignItems: 'center' }}>
+                  {/* Doubles */}
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                    {unknownTiles
+                      .filter(t => t.val1 === t.val2)
+                      .map((tile, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => onPlayOpponentTile && onPlayOpponentTile(tile, 'left')}
+                          className="quick-action-pill play-left font-mono"
+                          style={{ borderColor: 'var(--rose)', color: '#fda4af', padding: '6px 10px', fontSize: '0.8rem' }}
+                        >
+                          [{tile.val1}|{tile.val2}]
+                        </button>
+                      ))}
+                  </div>
+                  
+                  {/* Non-doubles */}
+                  <div className="quick-pills-container" style={{ justifyContent: 'center', maxWidth: '600px' }}>
+                    {unknownTiles
+                      .filter(t => t.val1 !== t.val2)
+                      .map((tile, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => onPlayOpponentTile && onPlayOpponentTile(tile, 'left')}
+                          className="quick-action-pill play-right font-mono"
+                          style={{ padding: '6px 10px', fontSize: '0.75rem' }}
+                        >
+                          [{tile.val1}|{tile.val2}]
+                        </button>
+                      ))}
+                  </div>
+                </div>
               </div>
             ) : selectedTile ? (
               <button

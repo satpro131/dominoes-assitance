@@ -37,7 +37,6 @@ export const HandSelector: React.FC<HandSelectorProps> = ({
     isNextRound && currentScores ? currentScores.target : 100
   );
   const [typedDigit, setTypedDigit] = useState<string | null>(null);
-
   const toggleTile = (tile: Tile) => {
     const isSelected = selectedHand.some(t => isTileEqual(t, tile));
     if (isSelected) {
@@ -58,6 +57,7 @@ export const HandSelector: React.FC<HandSelectorProps> = ({
     let timeoutId: number | null = null;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if user is typing in inputs or select fields
       if (
         document.activeElement?.tagName === 'INPUT' ||
         document.activeElement?.tagName === 'TEXTAREA' ||

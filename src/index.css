@@ -868,7 +868,6 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 100%;
 }
 .ai-panel.empty {
   border-color: var(--border-light);
@@ -1128,7 +1127,6 @@ body {
   box-shadow: var(--shadow-premium);
   display: flex;
   flex-direction: column;
-  height: 100%;
 }
 
 .estimator-header {
@@ -1224,13 +1222,8 @@ body {
 
 .estimator-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-}
-@media (min-width: 480px) {
-  .estimator-grid {
-    grid-template-columns: repeat(7, 1fr);
-  }
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 8px;
 }
 
 .estimator-card-item {
@@ -1506,6 +1499,13 @@ body {
   min-height: 160px;
 }
 
+.hand-scroll-area.two-rows {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  align-items: flex-start;
+  min-height: 300px;
+}
+
 .hand-tile-btn {
   background: transparent;
   border: none;
@@ -1531,38 +1531,55 @@ body {
 }
 
 .hand-draw-card {
-  background: rgba(5,5,8,0.25);
+  background: rgba(5, 5, 8, 0.4);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--border-light);
-  border-radius: 10px;
-  padding: 10px 14px;
-  max-width: 320px;
+  border-radius: 14px;
+  padding: 1.25rem;
   width: 100%;
+  max-width: 100%;
+  margin: 0.5rem 0;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.03);
 }
 .draw-selector-mini-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  max-height: 100px;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 12px 8px;
+  max-height: 220px;
   overflow-y: auto;
-  margin-top: 8px;
-  padding-right: 4px;
+  margin-top: 12px;
+  padding: 4px;
 }
-.draw-mini-btn {
-  background: #0f0f18;
+.draw-tile-selector-btn {
+  background: rgba(5, 5, 8, 0.2);
   border: 1px solid var(--border-light);
-  border-radius: 6px;
-  padding: 4px 6px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: var(--text-secondary);
+  border-radius: 10px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
   transition: all 0.2s;
-  text-align: center;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.15);
 }
-.draw-mini-btn:hover {
-  border-color: var(--cyan);
-  color: var(--cyan);
-  background: rgba(6, 182, 212, 0.05);
+.draw-tile-selector-btn:hover {
+  background: rgba(255, 255, 255, 0.03);
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+.draw-tile-selector-btn.selected {
+  background: rgba(16, 185, 129, 0.08);
+  border-color: var(--emerald) !important;
+  box-shadow: 0 0 15px rgba(16, 185, 129, 0.2), inset 0 1px 1px rgba(255,255,255,0.05);
+}
+.draw-tile-selector-btn .tile-label {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+}
+.draw-tile-selector-btn.selected .tile-label {
+  color: var(--emerald);
+  font-weight: bold;
 }
 
 /* --- GAME HISTORY / LOGS --- */

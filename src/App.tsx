@@ -29,6 +29,7 @@ export const App: React.FC = () => {
   const [roundWinner, setRoundWinner] = useState<'user' | 'opponent' | 'tie' | null>(null);
   const [roundPoints, setRoundPoints] = useState<number>(0);
   const [matchWinner, setMatchWinner] = useState<'user' | 'opponent' | null>(null);
+  const [endReason, setEndReason] = useState<'domino' | 'block' | 'draw_block' | null>(null);
 
   // States for recording opponent plays
   const [opponentPlayTile, setOpponentPlayTile] = useState<Tile | null>(null);
@@ -37,16 +38,16 @@ export const App: React.FC = () => {
   // States for drawing cards
   const [isDrawing, setIsDrawing] = useState<boolean>(false);
   const [sessionDrawnTiles, setSessionDrawnTiles] = useState<Tile[]>([]);
-  const [typedDigit, setTypedDigit] = useState<string | null>(null);
   const [moveLog, setMoveLog] = useState<string[]>([]);
 
   // States for score resolution modal
   const [isOpponentPipsModalOpen, setIsOpponentPipsModalOpen] = useState<boolean>(false);
-  const [pendingEndType, setPendingEndType] = useState<'user_domino' | 'block' | null>(null);
+  const [pendingEndType, setPendingEndType] = useState<'user_domino' | 'block' | 'draw_block' | null>(null);
   const [opponentPipsInput, setOpponentPipsInput] = useState<string>('0');
 
   // Interactive UI states
   const [selectedHandTile, setSelectedHandTile] = useState<Tile | null>(null);
+  const [typedDigit, setTypedDigit] = useState<string | null>(null);
 
   // History for Undo
   const [history, setHistory] = useState<GameHistoryEntry[]>([]);
@@ -79,6 +80,7 @@ export const App: React.FC = () => {
     setRoundWinner(null);
     setRoundPoints(0);
     setMatchWinner(null);
+    setEndReason(null);
     setIsOpponentPipsModalOpen(false);
     setPendingEndType(null);
 
@@ -116,6 +118,7 @@ export const App: React.FC = () => {
     setRoundOver(false);
     setRoundWinner(null);
     setRoundPoints(0);
+    setEndReason(null);
     setIsOpponentPipsModalOpen(false);
     setPendingEndType(null);
 
@@ -170,7 +173,7 @@ export const App: React.FC = () => {
     setOpponentConstraints(previous.opponentConstraints);
     setActiveTurn(previous.activeTurn);
 
-    setSelectedHandTile(null);
+     setSelectedHandTile(null);
     setOpponentPlayTile(null);
     setIsRecordingOpponentPlay(false);
     setIsDrawing(false);
@@ -188,6 +191,7 @@ export const App: React.FC = () => {
       setOpponentScore(0);
       setRoundOver(false);
       setMatchWinner(null);
+      setEndReason(null);
     }
   };
 
@@ -219,6 +223,7 @@ export const App: React.FC = () => {
         setSelectedHandTile(null);
 
         // Open modal for opponent's final pip count
+        setEndReason('domino');
         setPendingEndType('user_domino');
         setOpponentPipsInput('0');
         setIsOpponentPipsModalOpen(true);
@@ -316,6 +321,7 @@ export const App: React.FC = () => {
       );
       setConsecutivePasses(newPasses);
 
+      setEndReason('block');
       setPendingEndType('block');
       setOpponentPipsInput('0');
       setIsOpponentPipsModalOpen(true);
@@ -373,6 +379,7 @@ export const App: React.FC = () => {
       setOpponentConstraints(updatedConstraints);
       setConsecutivePasses(newPasses);
 
+      setEndReason('block');
       setPendingEndType('block');
       setOpponentPipsInput('0');
       setIsOpponentPipsModalOpen(true);
@@ -455,6 +462,7 @@ export const App: React.FC = () => {
         setOpponentScore(newOppScore);
         setRoundWinner('opponent');
         setRoundPoints(userPips);
+        setEndReason('domino');
         setRoundOver(true);
 
         if (targetScore !== null && newOppScore >= targetScore) {
@@ -509,6 +517,7 @@ export const App: React.FC = () => {
         setOpponentScore(newOppScore);
         setRoundWinner('opponent');
         setRoundPoints(userPips);
+        setEndReason('domino');
         setRoundOver(true);
 
         if (targetScore !== null && newOppScore >= targetScore) {
@@ -582,6 +591,82 @@ export const App: React.FC = () => {
         setRoundPoints(0);
         setRoundOver(true);
       }
+    } else if (pendingEndType === 'draw_block') {
+      const userOriginalPips = userHand.reduce((sum, t) => sum + t.val1 + t.val2, 0);
+      const boardPips = board.reduce((sum, t) => sum + t.val1 + t.val2, 0);
+      
+      // Calculate boneyard pips mathematically
+      // Total pips = 168. boardPips + userOriginalPips + oppPips + boneyardPips = 168
+      const boneyardPips = Math.max(0, 168 - boardPips - userOriginalPips - oppPips);
+
+      // Determine final card counts and pips based on activeTurn
+      let userFinalCardCount = userHand.length;
+      let opponentFinalCardCount = opponentHandSize;
+      let userFinalPips = userOriginalPips;
+      let opponentFinalPips = oppPips;
+
+      if (activeTurn === 'user') {
+        userFinalCardCount += boneyardSize;
+        userFinalPips += boneyardPips;
+      } else {
+        opponentFinalCardCount += boneyardSize;
+        opponentFinalPips += boneyardPips;
+      }
+
+      // Determine winner: player with fewer cards wins (maximum card loses)
+      let winner: 'user' | 'opponent' | 'tie' = 'tie';
+      let points = 0;
+
+      if (userFinalCardCount < opponentFinalCardCount) {
+        winner = 'user';
+        points = Math.max(0, opponentFinalPips - userFinalPips);
+      } else if (opponentFinalCardCount < userFinalCardCount) {
+        winner = 'opponent';
+        points = Math.max(0, userFinalPips - opponentFinalPips);
+      } else {
+        // Tie breaker using pips
+        if (userFinalPips < opponentFinalPips) {
+          winner = 'user';
+          points = Math.max(0, opponentFinalPips - userFinalPips);
+        } else if (opponentFinalPips < userFinalPips) {
+          winner = 'opponent';
+          points = Math.max(0, userFinalPips - opponentFinalPips);
+        } else {
+          winner = 'tie';
+          points = 0;
+        }
+      }
+
+      // Update state for scores and winner
+      if (winner === 'user') {
+        const newUserScore = userScore + points;
+        setUserScore(newUserScore);
+        setRoundWinner('user');
+        setRoundPoints(points);
+        if (targetScore !== null && newUserScore >= targetScore) {
+          setMatchWinner('user');
+        }
+      } else if (winner === 'opponent') {
+        const newOppScore = opponentScore + points;
+        setOpponentScore(newOppScore);
+        setRoundWinner('opponent');
+        setRoundPoints(points);
+        if (targetScore !== null && newOppScore >= targetScore) {
+          setMatchWinner('opponent');
+        }
+      } else {
+        setRoundWinner('tie');
+        setRoundPoints(0);
+      }
+
+      // Fetch the boneyard cards in the UI state
+      if (activeTurn === 'opponent') {
+        setOpponentHandSize(opponentHandSize + boneyardSize);
+      }
+      setBoneyardSize(0);
+      
+      // Set round over
+      setRoundOver(true);
     }
 
     setPendingEndType(null);
@@ -604,21 +689,150 @@ export const App: React.FC = () => {
     return board.length === 0 || left || right;
   });
 
+  // Automatically check for draw block condition
+  React.useEffect(() => {
+    if (!isPlaying || roundOver || matchWinner || gameMode !== 'draw' || board.length === 0 || isOpponentPipsModalOpen || pendingEndType === 'draw_block') {
+      return;
+    }
+
+    const { left, right } = getBoardEnds(board);
+    if (left === null || right === null) return;
+
+    const hasPlayableRemaining = (tile: Tile) => {
+      return tile.val1 === left || tile.val2 === left || tile.val1 === right || tile.val2 === right;
+    };
+
+    const userHasPlayable = userHand.some(hasPlayableRemaining);
+
+    // Compute unknown tiles directly here to avoid array reference comparison issue
+    const allTiles = generateAllTiles();
+    const unknownTilesLocal = allTiles.filter(t =>
+      !userHand.some(uh => isTileEqual(uh, t)) &&
+      !board.some(bt => isTileEqual(bt, t))
+    );
+    const unknownHasPlayable = unknownTilesLocal.some(hasPlayableRemaining);
+
+    if (!userHasPlayable && !unknownHasPlayable) {
+      // Game is blocked instantly under the draw game rule!
+      pushToHistory(
+        `No moves possible from either side. Game is BLOCKED!`,
+        userHand,
+        opponentHandSize,
+        boneyardSize,
+        board,
+        opponentConstraints,
+        activeTurn
+      );
+      setEndReason('draw_block');
+      setPendingEndType('draw_block');
+      setOpponentPipsInput('0');
+      setIsOpponentPipsModalOpen(true);
+    }
+  }, [
+    isPlaying,
+    roundOver,
+    matchWinner,
+    gameMode,
+    board,
+    userHand,
+    opponentHandSize,
+    boneyardSize,
+    opponentConstraints,
+    activeTurn,
+    isOpponentPipsModalOpen,
+    pendingEndType
+  ]);
+
+  // Automatically open drawing mode when user has no playable moves in a draw game
+  React.useEffect(() => {
+    if (isPlaying && activeTurn === 'user' && !roundOver && !matchWinner) {
+      if (!hasPlayableMoves && gameMode === 'draw' && boneyardSize > 0 && !isDrawing) {
+        setIsDrawing(true);
+        setSessionDrawnTiles([]);
+      }
+    }
+  }, [
+    isPlaying,
+    activeTurn,
+    roundOver,
+    matchWinner,
+    hasPlayableMoves,
+    gameMode,
+    boneyardSize,
+    isDrawing
+  ]);
+
+  // Automatically pass turn when a player has no playable moves and cannot draw
+  React.useEffect(() => {
+    if (!isPlaying || roundOver || matchWinner || isOpponentPipsModalOpen || pendingEndType) {
+      return;
+    }
+
+    if (activeTurn === 'user') {
+      const cannotDraw = gameMode === 'block' || boneyardSize === 0;
+      if (!hasPlayableMoves && cannotDraw) {
+        handleUserPass();
+      }
+    } else if (activeTurn === 'opponent') {
+      if (board.length > 0) {
+        const { left, right } = getBoardEnds(board);
+        if (left !== null && right !== null) {
+          const cannotDraw = gameMode === 'block' || boneyardSize === 0;
+          const leftConstrained = opponentConstraints.includes(left);
+          const rightConstrained = opponentConstraints.includes(right);
+          if (leftConstrained && rightConstrained && cannotDraw) {
+            handleOpponentPass();
+          }
+        }
+      }
+    }
+  }, [
+    isPlaying,
+    activeTurn,
+    roundOver,
+    matchWinner,
+    isOpponentPipsModalOpen,
+    pendingEndType,
+    hasPlayableMoves,
+    gameMode,
+    boneyardSize,
+    board,
+    opponentConstraints
+  ]);
+
+  // Global Keyboard Accessibility Event Listener
   React.useEffect(() => {
     let keyBuffer = '';
     let timeoutId: any = null;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if user is typing in inputs or select fields
+      // Ignore gameplay shortcuts if not actively playing or user is typing in inputs
       if (
+        !isPlaying ||
         document.activeElement?.tagName === 'INPUT' ||
         document.activeElement?.tagName === 'TEXTAREA' ||
-        document.activeElement?.tagName === 'SELECT'
+        document.activeElement?.tagName === 'SELECT' ||
+        isOpponentPipsModalOpen
       ) {
         return;
       }
 
       const key = e.key;
+
+      // 0. Shortcuts when drawing from boneyard
+      if (isDrawing) {
+        if (key === 'Enter') {
+          handleCommitDrawnTiles();
+          e.preventDefault();
+          return;
+        }
+        if (key === 'Escape') {
+          setIsDrawing(false);
+          setSessionDrawnTiles([]);
+          e.preventDefault();
+          return;
+        }
+      }
 
       // 1. Direct hand index selection (1-9, 0)
       const indexKeys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
@@ -676,7 +890,7 @@ export const App: React.FC = () => {
           timeoutId = setTimeout(() => {
             keyBuffer = '';
             setTypedDigit(null);
-          }, 1200);
+          }, 1000);
         } else {
           const digit1 = parseInt(keyBuffer);
           const digit2 = parseInt(key);
@@ -717,6 +931,7 @@ export const App: React.FC = () => {
       if (timeoutId) clearTimeout(timeoutId);
     };
   }, [
+    isPlaying,
     userHand,
     selectedHandTile,
     activeTurn,
@@ -726,6 +941,7 @@ export const App: React.FC = () => {
     hasPlayableMoves,
     isDrawing,
     isRecordingOpponentPlay,
+    isOpponentPipsModalOpen,
     unknownTiles,
     sessionDrawnTiles
   ]);
@@ -822,7 +1038,7 @@ export const App: React.FC = () => {
               )}
             </div>
 
-            <div className="hand-scroll-area">
+            <div className={`hand-scroll-area ${userHand.length > 7 ? 'two-rows' : ''}`}>
               {userHand.length === 0 ? (
                 <div className="hand-empty-state">
                   No tiles in hand.
@@ -870,7 +1086,9 @@ export const App: React.FC = () => {
                   <div className="hand-draw-card">
                     <div className="flex justify-between items-center mb-2">
                       <span className="text-xs font-mono font-semibold text-zinc-300">
-                        Select drawn tiles ({boneyardSize - sessionDrawnTiles.length} left in boneyard):
+                        {hasPlayableMoves 
+                          ? `Select drawn tiles (${boneyardSize - sessionDrawnTiles.length} left):`
+                          : `No playable moves! Select drawn tiles (${boneyardSize - sessionDrawnTiles.length} left):`}
                       </span>
                       <button
                         onClick={handleCommitDrawnTiles}
@@ -886,9 +1104,19 @@ export const App: React.FC = () => {
                           <button
                             key={idx}
                             onClick={() => handleToggleDrawnTile(tile)}
-                            className={`draw-mini-btn font-mono ${isSelectedInSession ? 'selected' : ''}`}
+                            className={`draw-tile-selector-btn ${isSelectedInSession ? 'selected' : ''}`}
+                            title={`Toggle [${tile.val1}|${tile.val2}]`}
                           >
-                            [{tile.val1}|{tile.val2}]
+                            <TileView
+                              tile={tile}
+                              size="sm"
+                              orientation="vertical"
+                              interactive={true}
+                              selected={isSelectedInSession}
+                            />
+                            <span className="tile-label font-mono">
+                              {tile.val1}|{tile.val2}
+                            </span>
                           </button>
                         );
                       })}
@@ -1059,6 +1287,7 @@ export const App: React.FC = () => {
                     setUserHand(newUserHand);
                     setSelectedHandTile(null);
                     
+                    setEndReason('domino');
                     setPendingEndType('user_domino');
                     setOpponentPipsInput('0');
                     setIsOpponentPipsModalOpen(true);
@@ -1139,8 +1368,10 @@ export const App: React.FC = () => {
             <h3 className="modal-title font-mono">Opponent's Hand Pips</h3>
             <p className="modal-text">
               {pendingEndType === 'user_domino'
-                ? 'You dominoed! Count the total number of dots (pips) in the opponent\'s remaining tiles and enter them below.'
-                : 'The game is blocked! Count the total number of dots (pips) in the opponent\'s remaining tiles and enter them below.'}
+                ? "You dominoed! Count the total number of dots (pips) in the opponent's remaining tiles and enter them below."
+                : pendingEndType === 'draw_block'
+                ? "No moves possible from either side! Count the total number of dots (pips) in the opponent's remaining tiles (excluding boneyard) and enter them below. The assistant will fetch the boneyard to the current turn player."
+                : "The game is blocked! Count the total number of dots (pips) in the opponent's remaining tiles and enter them below."}
             </p>
             <div style={{ margin: '1rem 0' }}>
               <input
@@ -1169,15 +1400,23 @@ export const App: React.FC = () => {
         <div className="modal-overlay">
           <div className="modal-card">
             <div style={{ fontSize: '1.75rem', fontWeight: 900, marginBottom: '0.5rem', color: roundWinner === 'user' ? 'var(--emerald)' : roundWinner === 'opponent' ? 'var(--rose)' : 'var(--amber)' }}>
-              {roundWinner === 'user' ? '🏆 Round Won!' : roundWinner === 'opponent' ? '❌ Round Lost' : '🤝 Round Tied'}
+              {endReason === 'draw_block'
+                ? (roundWinner === 'user' ? '🏆 Draw Block Won!' : roundWinner === 'opponent' ? '❌ Draw Block Lost' : '🤝 Draw Block Tied')
+                : (roundWinner === 'user' ? '🏆 Round Won!' : roundWinner === 'opponent' ? '❌ Round Lost' : '🤝 Round Tied')}
             </div>
             
             <p className="modal-text">
-              {roundWinner === 'user'
-                ? `You won the round! Earned +${roundPoints} points from opponent's hand.`
-                : roundWinner === 'opponent'
-                ? `Opponent won the round! Earned +${roundPoints} points from your remaining hand.`
-                : `Round ended in a tie! Both players hold equal pips.`}
+              {endReason === 'draw_block'
+                ? (roundWinner === 'user'
+                  ? `You won the draw block! Opponent had more cards (maximum cards lose). Earned +${roundPoints} points.`
+                  : roundWinner === 'opponent'
+                  ? `Opponent won the draw block! You had more cards (maximum cards lose). Opponent earned +${roundPoints} points.`
+                  : `Round ended in a tie! Both players hold equal cards and pips.`)
+                : (roundWinner === 'user'
+                  ? `You won the round! Earned +${roundPoints} points from opponent's hand.`
+                  : roundWinner === 'opponent'
+                  ? `Opponent won the round! Earned +${roundPoints} points from your remaining hand.`
+                  : `Round ended in a tie! Both players hold equal pips.`)}
             </p>
 
             <div style={{ display: 'flex', background: 'rgba(5,5,8,0.4)', borderRadius: '12px', border: '1px solid var(--border-light)', padding: '1rem', margin: '1.5rem 0', justifyContent: 'space-around', alignItems: 'center' }}>
